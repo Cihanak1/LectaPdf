@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: #fff3e7;
+  --ink: #030302;
+  --white: #ffffff;
+  --linen: #f7f7f7;
+  --cloud: #efefef;
+  --ash: #e1e1e1;
+  --stone: #bebbba;
+  --graphite: #41413f;
+
+  --mint: #9bd8a9;
+  --marigold: #fde99b;
+  --periwinkle: #b8caf5;
+
+  --shadow:
+    rgba(0,0,0,0.01) 0px 50px 40px 0px,
+    rgba(0,0,0,0.02) 0px 50px 40px 0px,
+    rgba(0,0,0,0.05) 0px 20px 40px 0px,
+    rgba(0,0,0,0.08) 0px 3px 10px 0px;
+
+  --hover-shadow:
+    rgba(0,0,0,0.1) 0px 12px 12px 2px,
+    rgba(0,0,0,0.06) 0px 2px 4px -1px;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+/* SHAPES */
+.shape {
+  position: absolute;
+  z-index: -1;
+  opacity: 0.5;
+}
+
+.shape-1 {
+  width: 240px;
+  height: 160px;
+  background: var(--mint);
+  border-radius: 30px;
+  transform: rotate(-8deg);
+  top: 90px;
+  left: -40px;
+}
+
+.shape-2 {
+  width: 200px;
+  height: 200px;
+  background: var(--marigold);
+  border-radius: 50%;
+  top: 220px;
+  right: 5%;
+}
+
+.shape-3 {
+  width: 180px;
+  height: 120px;
+  background: var(--periwinkle);
+  border-radius: 28px;
+  transform: rotate(12deg);
+  bottom: 40px;
+  left: 45%;
+}
+
+/* DASHBOARD CANVAS OVERLAY */
+.dashboard-canvas-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at top left, rgba(155,216,169,0.25), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(184,202,245,0.25), transparent 30%);
+  pointer-events: none;
+}
+
+/* ADMIN PANEL BACKDROP PATTERN */
+.admin-panel-pattern::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(0,0,0,0.03) 1px, transparent 1px);
+  background-size: 18px 18px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* CUSTOM NAV HOVER */
+.nav-link-effect::after {
+  content: "";
+  position: absolute;
+  width: 0%;
+  height: 2px;
+  background: var(--ink);
+  left: 0;
+  bottom: -5px;
+  transition: 0.3s;
+}
+
+.nav-link-effect:hover::after {
+  width: 100%;
+}

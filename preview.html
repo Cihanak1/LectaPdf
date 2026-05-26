@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LectaPdf — PDF Kütüphanesi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Serif -->
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400&display=swap" rel="stylesheet">
+
+  <!-- Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+
+    :root{
+      --canvas:#fff3e7;
+      --ink:#030302;
+      --white:#ffffff;
+      --linen:#f7f7f7;
+      --cloud:#efefef;
+      --ash:#e1e1e1;
+      --stone:#bebbba;
+      --graphite:#41413f;
+
+      --mint:#9bd8a9;
+      --marigold:#fde99b;
+      --periwinkle:#b8caf5;
+
+      --shadow:
+      rgba(0,0,0,0.01) 0px 50px 40px 0px,
+      rgba(0,0,0,0.02) 0px 50px 40px 0px,
+      rgba(0,0,0,0.05) 0px 20px 40px 0px,
+      rgba(0,0,0,0.08) 0px 3px 10px 0px;
+
+      --hover-shadow:
+      rgba(0,0,0,0.1) 0px 12px 12px 2px,
+      rgba(0,0,0,0.06) 0px 2px 4px -1px;
+    }
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      background:var(--canvas);
+      color:var(--ink);
+      font-family:'Inter', sans-serif;
+      overflow-x:hidden;
+    }
+
+    .container{
+      width:min(1280px, calc(100% - 40px));
+      margin:auto;
+    }
+
+    /* NAVBAR */
+
+    nav{
+      position:sticky;
+      top:20px;
+      z-index:100;
+      margin-top:20px;
+    }
+
+    .nav-inner{
+      background:rgba(255,255,255,0.75);
+      backdrop-filter:blur(16px);
+      border-radius:999px;
+      padding:14px 24px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+
+      box-shadow:
+      rgba(0, 0, 0, 0.1) 0px 1px 3px 0px,
+      rgba(0, 0, 0, 0.1) 0px 1px 2px -1px;
+    }
+
+    .logo{
+      font-size:20px;
+      font-weight:700;
+      letter-spacing:-0.5px;
+    }
+
+    .logo span{
+      color:#ff4500;
+    }
+
+    .nav-links{
+      display:flex;
+      gap:26px;
+    }
+
+    .nav-links a{
+      text-decoration:none;
+      color:var(--ink);
+      font-size:15px;
+      position:relative;
+    }
+
+    .nav-links a::after{
+      content:"";
+      position:absolute;
+      width:0%;
+      height:2px;
+      background:var(--ink);
+      left:0;
+      bottom:-5px;
+      transition:0.3s;
+    }
+
+    .nav-links a:hover::after{
+      width:100%;
+    }
+
+    .btn{
+      background:var(--ink);
+      color:white;
+      text-decoration:none;
+      padding:14px 22px;
+      border-radius:999px;
+      transition:0.25s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      font-size:15px;
+    }
+
+    .btn:hover{
+      transform:translateY(-2px);
+      box-shadow:var(--hover-shadow);
+    }
+
+    /* HERO */
+
+    .hero{
+      padding:110px 0 120px;
+      position:relative;
+    }
+
+    .hero-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:70px;
+      align-items:center;
+    }
+
+    h1{
+      font-family:'Lora', serif;
+      font-size:66px;
+      line-height:1.05;
+      letter-spacing:-2.6px;
+      font-weight:400;
+      max-width:650px;
+    }
+
+    .hero p{
+      margin-top:24px;
+      font-size:18px;
+      line-height:1.7;
+      color:var(--graphite);
+      max-width:560px;
+    }
+
+    .hero-actions{
+      margin-top:36px;
+      display:flex;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+
+    .secondary-btn{
+      padding:14px 22px;
+      border-radius:999px;
+      border:1px solid var(--ash);
+      text-decoration:none;
+      color:var(--ink);
+      background:white;
+    }
+
+    /* COLLAGE SHAPES */
+
+    .shape{
+      position:absolute;
+      z-index:-1;
+      opacity:0.5;
+    }
+
+    .shape-1{
+      width:240px;
+      height:160px;
+      background:var(--mint);
+      border-radius:30px;
+      transform:rotate(-8deg);
+      top:90px;
+      left:-40px;
+    }
+
+    .shape-2{
+      width:200px;
+      height:200px;
+      background:var(--marigold);
+      border-radius:50%;
+      top:220px;
+      right:5%;
+    }
+
+    .shape-3{
+      width:180px;
+      height:120px;
+      background:var(--periwinkle);
+      border-radius:28px;
+      transform:rotate(12deg);
+      bottom:40px;
+      left:45%;
+    }
+
+    /* MOCKUP */
+
+    .dashboard{
+      background:white;
+      border-radius:30px;
+      padding:24px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .dashboard::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+      radial-gradient(circle at top left, rgba(155,216,169,0.25), transparent 30%),
+      radial-gradient(circle at bottom right, rgba(184,202,245,0.25), transparent 30%);
+      pointer-events:none;
+    }
+
+    .dashboard-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:28px;
+    }
+
+    .search{
+      background:var(--linen);
+      border-radius:14px;
+      padding:12px 16px;
+      width:100%;
+      margin-top:18px;
+      border:none;
+      outline:none;
+    }
+
+    .pdf-card{
+      background:var(--linen);
+      border-radius:22px;
+      padding:20px;
+      margin-bottom:18px;
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      align-items:center;
+    }
+
+    .pdf-left{
+      display:flex;
+      gap:16px;
+      align-items:center;
+    }
+
+    .pdf-icon{
+      width:58px;
+      height:58px;
+      border-radius:18px;
+      background:var(--periwinkle);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:22px;
+    }
+
+    .pdf-info h3{
+      font-size:18px;
+      margin-bottom:6px;
+    }
+
+    .pdf-info p{
+      color:var(--graphite);
+      font-size:14px;
+    }
+
+    .pdf-buttons{
+      display:flex;
+      gap:10px;
+    }
+
+    .mini-btn{
+      padding:10px 16px;
+      border-radius:999px;
+      border:none;
+      cursor:pointer;
+      font-size:14px;
+    }
+
+    .view-btn{
+      background:var(--ink);
+      color:white;
+    }
+
+    .download-btn{
+      background:white;
+      border:1px solid var(--ash);
+    }
+
+    /* CATEGORY */
+
+    section{
+      padding:100px 0;
+    }
+
+    .section-title{
+      text-align:center;
+      margin-bottom:60px;
+    }
+
+    h2{
+      font-family:'Lora', serif;
+      font-size:54px;
+      line-height:1.05;
+      letter-spacing:-2.2px;
+      font-weight:400;
+      margin-bottom:16px;
+    }
+
+    .section-title p{
+      max-width:700px;
+      margin:auto;
+      line-height:1.7;
+      color:var(--graphite);
+    }
+
+    .category-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:22px;
+    }
+
+    .category-card{
+      background:white;
+      padding:30px;
+      border-radius:26px;
+      box-shadow:var(--shadow);
+      transition:0.25s ease;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .category-card:hover{
+      transform:translateY(-4px);
+    }
+
+    .category-card::before{
+      content:"";
+      position:absolute;
+      width:120px;
+      height:120px;
+      background:var(--mint);
+      border-radius:50%;
+      top:-40px;
+      right:-30px;
+      opacity:0.35;
+    }
+
+    .category-icon{
+      font-size:32px;
+      margin-bottom:18px;
+    }
+
+    .category-card h3{
+      margin-bottom:12px;
+      font-size:22px;
+    }
+
+    .category-card p{
+      color:var(--graphite);
+      line-height:1.6;
+    }
+
+    /* ADMIN */
+
+    .admin-panel{
+      background:white;
+      border-radius:36px;
+      padding:60px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .admin-panel::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background-image:
+      radial-gradient(rgba(0,0,0,0.03) 1px, transparent 1px);
+      background-size:18px 18px;
+      opacity:0.4;
+    }
+
+    .admin-content{
+      position:relative;
+      z-index:2;
+    }
+
+    .admin-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:24px;
+      margin-top:36px;
+    }
+
+    .upload-box{
+      background:var(--linen);
+      border:2px dashed var(--ash);
+      border-radius:24px;
+      padding:40px;
+      text-align:center;
+    }
+
+    .upload-box h3{
+      margin-bottom:12px;
+    }
+
+    .upload-box p{
+      color:var(--graphite);
+      line-height:1.6;
+    }
+
+    .admin-list{
+      background:var(--linen);
+      border-radius:24px;
+      padding:24px;
+    }
+
+    .admin-item{
+      background:white;
+      border-radius:18px;
+      padding:16px;
+      margin-bottom:14px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    /* FOOTER */
+
+    footer{
+      padding:60px 0;
+      text-align:center;
+      color:var(--stone);
+      font-size:14px;
+    }
+
+    @media(max-width:1024px){
+
+      .hero-grid{
+        grid-template-columns:1fr;
+      }
+
+      .category-grid{
+        grid-template-columns:1fr 1fr;
+      }
+
+      .admin-grid{
+        grid-template-columns:1fr;
+      }
+
+      h1{
+        font-size:52px;
+      }
+    }
+
+    @media(max-width:768px){
+
+      .nav-links{
+        display:none;
+      }
+
+      .category-grid{
+        grid-template-columns:1fr;
+      }
+
+      h1{
+        font-size:42px;
+      }
+
+      h2{
+        font-size:40px;
+      }
+
+      .pdf-card{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+
+      .admin-panel{
+        padding:30px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="shape shape-1"></div>
+  <div class="shape shape-2"></div>
+  <div class="shape shape-3"></div>
+
+  <!-- NAV -->
+
+  <nav class="container">
+    <div class="nav-inner">
+
+      <div class="logo">
+        Lecta<span>Pdf</span>
+      </div>
+
+      <div class="nav-links">
+        <a href="#">Ana Sayfa</a>
+        <a href="#">Kategoriler</a>
+        <a href="#">PDF Arşivi</a>
+        <a href="#">Yönetim</a>
+      </div>
+
+      <a href="#" class="btn">
+        Admin Paneli
+      </a>
+
+    </div>
+  </nav>
+
+  <!-- HERO -->
+
+  <section class="hero">
+
+    <div class="container hero-grid">
+
+      <div>
+
+        <h1>
+          PDF arşivini modern ve estetik şekilde yönet.
+        </h1>
+
+        <p>
+          Kullanıcılar kategorilere göre PDF görüntüleyebilir,
+          online okuyabilir ve indirebilir. Sen ise admin panelinden
+          kolayca yeni dosyalar yükleyip tüm sistemi yönetebilirsin.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#" class="btn">PDF'leri Görüntüle</a>
+          <a href="#" class="secondary-btn">Kategori Keşfet</a>
+        </div>
+
+      </div>
+
+      <!-- DASHBOARD -->
+
+      <div class="dashboard">
+
+        <div class="dashboard-top">
+
+          <div>
+            <strong>PDF Kütüphanesi</strong>
+
+            <input
+              class="search"
+              placeholder="PDF ara..."
+            />
+          </div>
+
+        </div>
+
+        <!-- PDF CARD -->
+
+        <div class="pdf-card">
+
+          <div class="pdf-left">
+
+            <div class="pdf-icon">
+              📘
+            </div>
+
+            <div class="pdf-info">
+              <h3>10. Sınıf Fizik Notları</h3>
+              <p>Fizik • 12 MB • PDF</p>
+            </div>
+
+          </div>
+
+          <div class="pdf-buttons">
+            <button class="mini-btn view-btn">
+              Görüntüle
+            </button>
+
+            <button class="mini-btn download-btn">
+              İndir
+            </button>
+          </div>
+
+        </div>
+
+        <!-- PDF CARD -->
+
+        <div class="pdf-card">
+
+          <div class="pdf-left">
+
+            <div class="pdf-icon" style="background:#fde99b">
+              📕
+            </div>
+
+            <div class="pdf-info">
+              <h3>TYT Matematik Kampı</h3>
+              <p>Matematik • 22 MB • PDF</p>
+            </div>
+
+          </div>
+
+          <div class="pdf-buttons">
+            <button class="mini-btn view-btn">
+              Görüntüle
+            </button>
+
+            <button class="mini-btn download-btn">
+              İndir
+            </button>
+          </div>
+
+        </div>
+
+        <!-- PDF CARD -->
+
+        <div class="pdf-card">
+
+          <div class="pdf-left">
+
+            <div class="pdf-icon" style="background:#9bd8a9">
+              📗
+            </div>
+
+            <div class="pdf-info">
+              <h3>Biyoloji Konu Özeti</h3>
+              <p>Biyoloji • 8 MB • PDF</p>
+            </div>
+
+          </div>
+
+          <div class="pdf-buttons">
+            <button class="mini-btn view-btn">
+              Görüntüle
+            </button>
+
+            <button class="mini-btn download-btn">
+              İndir
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- KATEGORİLER -->
+
+  <section>
+
+    <div class="container">
+
+      <div class="section-title">
+
+        <h2>
+          PDF kategorileri
+        </h2>
+
+        <p>
+          Tüm dökümanlarını düzenli kategoriler altında
+          sakla ve kullanıcıların kolayca erişmesini sağla.
+        </p>
+
+      </div>
+
+      <div class="category-grid">
+
+        <div class="category-card">
+          <div class="category-icon">📚</div>
+
+          <h3>Ders Notları</h3>
+
+          <p>
+            Okul ve sınav hazırlık PDF dosyaları.
+          </p>
+        </div>
+
+        <div class="category-card">
+          <div class="category-icon">🧠</div>
+
+          <h3>Kişisel Gelişim</h3>
+
+          <p>
+            Motivasyon ve gelişim dökümanları.
+          </p>
+        </div>
+
+        <div class="category-card">
+          <div class="category-icon">💻</div>
+
+          <h3>Yazılım</h3>
+
+          <p>
+            Kodlama, frontend ve backend kaynakları.
+          </p>
+        </div>
+
+        <div class="category-card">
+          <div class="category-icon">🎨</div>
+
+          <h3>Tasarım</h3>
+
+          <p>
+            UI/UX, grafik ve kreatif PDF arşivleri.
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ADMIN PANEL -->
+
+  <section>
+
+    <div class="container">
+
+      <div class="admin-panel">
+
+        <div class="admin-content">
+
+          <div class="section-title">
+
+            <h2>
+              Admin yükleme paneli
+            </h2>
+
+            <p>
+              Sadece admin erişimi ile yeni PDF yükleyebilir,
+              kategori seçebilir ve dosyaları düzenleyebilirsin.
+            </p>
+
+          </div>
+
+          <div class="admin-grid">
+
+            <!-- UPLOAD -->
+
+            <div class="upload-box">
+
+              <h3>
+                PDF Yükleme Alanı
+              </h3>
+
+              <p>
+                PDF sürükle bırak sistemi burada çalışacak.
+                Backend tarafında dosyalar veritabanına ve storage sistemine kaydedilecek.
+              </p>
+
+              <br>
+
+              <a href="#" class="btn">
+                Dosya Yükle
+              </a>
+
+            </div>
+
+            <!-- LIST -->
+
+            <div class="admin-list">
+
+              <div class="admin-item">
+                <span>Matematik Kampı.pdf</span>
+                <button class="mini-btn download-btn">
+                  Sil
+                </button>
+              </div>
+
+              <div class="admin-item">
+                <span>Fizik Notları.pdf</span>
+                <button class="mini-btn download-btn">
+                  Sil
+                </button>
+              </div>
+
+              <div class="admin-item">
+                <span>Biyoloji Özeti.pdf</span>
+                <button class="mini-btn download-btn">
+                  Sil
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- FOOTER -->
+
+  <footer>
+    LectaPdf © 2026 — Modern PDF kütüphane sistemi.
+  </footer>
+
+</body>
+</html>
