@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Download, Eye, FileText } from "lucide-react";
+import { Download, Eye } from "lucide-react";
+import { motion } from "framer-motion";
 
 interface PdfCardProps {
   id: string;
@@ -44,7 +45,15 @@ export default function PdfCard({
   const { bg, emoji } = getCategoryStyles(category.slug);
 
   return (
-    <div className="bg-linen rounded-[22px] p-5 mb-[18px] flex flex-col sm:flex-row justify-between gap-4 items-start sm:items-center shadow-[rgba(0,0,0,0.02)_0px_2px_4px_0px] hover:shadow-[rgba(0,0,0,0.06)_0px_4px_10px_0px] transition duration-200 ease-in-out">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -12 }}
+      whileHover={{ y: -3, boxShadow: "rgba(0,0,0,0.06) 0px 8px 16px 0px" }}
+      whileTap={{ scale: 0.99 }}
+      transition={{ type: "spring", stiffness: 380, damping: 26 }}
+      className="bg-linen rounded-[22px] p-5 mb-[18px] flex flex-col sm:flex-row justify-between gap-4 items-start sm:items-center border border-ash/20 relative z-10"
+    >
       <div className="flex gap-4 items-center w-full sm:w-auto">
         {/* ICON CONTAINER */}
         <div className={`w-[58px] h-[58px] min-w-[58px] rounded-[18px] ${bg} flex items-center justify-center text-[22px] select-none shadow-sm`}>
@@ -79,7 +88,7 @@ export default function PdfCard({
       <div className="flex gap-2.5 w-full sm:w-auto justify-end">
         <Link
           href={`/pdf/${id}`}
-          className="bg-ink text-white font-sans text-[14px] font-semibold py-2.5 px-4.5 rounded-full inline-flex items-center gap-1.5 hover:-translate-y-0.5 hover:shadow-scrapbook-hover transition duration-200 ease cursor-pointer"
+          className="bg-ink text-white font-sans text-[14px] font-semibold py-2.5 px-4.5 rounded-full inline-flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-sm"
         >
           <Eye size={14} />
           Görüntüle
@@ -87,12 +96,13 @@ export default function PdfCard({
 
         <a
           href={`/api/pdfs/${id}/download`}
-          className="bg-white text-ink border border-ash font-sans text-[14px] font-semibold py-2.5 px-4.5 rounded-full inline-flex items-center gap-1.5 hover:-translate-y-0.5 hover:shadow-scrapbook-hover transition duration-200 ease cursor-pointer"
+          target="_blank"
+          className="bg-white text-ink border border-ash font-sans text-[14px] font-semibold py-2.5 px-4.5 rounded-full inline-flex items-center gap-1.5 hover:bg-linen/80 active:scale-95 transition-all cursor-pointer shadow-sm"
         >
           <Download size={14} />
           İndir
         </a>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -4,11 +4,10 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { UploadDropzone } from "@/lib/uploadthing";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2,
   FileText,
-  Eye,
-  Download,
   Plus,
   Trash2,
   Edit3,
@@ -190,21 +189,26 @@ export default function AdminDashboard() {
     if (!confirm("Bu PDF dökümanını silmek istediğinize emin misiniz?")) return;
 
     try {
+      // Optimistic visual update
+      const updatedPdfs = pdfs.filter((pdf) => pdf.id !== id);
+      setPdfs(updatedPdfs);
+
       const res = await fetch(`/api/pdfs/${id}`, {
         method: "DELETE",
       });
 
-      if (res.ok) {
-        // Optimistic UI updates
-        setPdfs(pdfs.filter((pdf) => pdf.id !== id));
-        loadDashboardData();
-      } else {
+      if (!res.ok) {
         const data = await res.json();
         alert(data.error || "Silme işlemi gerçekleştirilemedi.");
+        // Rollback on error
+        loadDashboardData();
+      } else {
+        loadDashboardData();
       }
     } catch (err) {
       console.error("Delete error:", err);
       alert("Silme işlemi sırasında bir hata oluştu.");
+      loadDashboardData();
     }
   };
 
@@ -254,7 +258,12 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 md:px-0 py-8 md:py-[60px]">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
+      <motion.div
+        initial={{ opacity: 0, y: -15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+        className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10"
+      >
         <div>
           <h1 className="font-serif text-[36px] md:text-[48px] font-normal text-ink tracking-tight">
             Yönetici Kontrol Paneli
@@ -263,12 +272,17 @@ export default function AdminDashboard() {
             Sisteme giriş yapan yönetici: <span className="text-[#ff4500] font-bold">{session?.user?.email}</span>
           </p>
         </div>
-      </div>
+      </motion.div>
 
-      {/* STATS ANALYTICS GRID */}
+      {/* STATS ANALYTICS GRID WITH SPRING REVEALS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
         {/* Total PDFs */}
-        <div className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 flex items-center gap-5">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.05 }}
+          className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 flex items-center gap-5"
+        >
           <div className="bg-periwinkle/30 text-ink p-4 rounded-2xl select-none text-[24px]">
             📚
           </div>
@@ -280,10 +294,15 @@ export default function AdminDashboard() {
               {totalPdfs} Adet
             </strong>
           </div>
-        </div>
+        </motion.div>
 
         {/* Total Views */}
-        <div className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 flex items-center gap-5">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.1 }}
+          className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 flex items-center gap-5"
+        >
           <div className="bg-marigold/30 text-ink p-4 rounded-2xl select-none text-[24px]">
             👁️
           </div>
@@ -295,10 +314,15 @@ export default function AdminDashboard() {
               {totalViews} Kez
             </strong>
           </div>
-        </div>
+        </motion.div>
 
         {/* Total Downloads */}
-        <div className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 flex items-center gap-5">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.15 }}
+          className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 flex items-center gap-5"
+        >
           <div className="bg-mint/30 text-ink p-4 rounded-2xl select-none text-[24px]">
             📥
           </div>
@@ -310,13 +334,15 @@ export default function AdminDashboard() {
               {totalDownloads} İndirme
             </strong>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* DASHBOARD GRID: UPLOAD VS MANAGE LIST */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
         {/* LEFT COLUMN: UPLOAD & CATEGORIES (COL-SPAN-5) */}
         <div className="lg:col-span-5 space-y-8">
+          
           {/* UPLOAD FORM */}
           <div className="bg-white rounded-[36px] p-6 md:p-8 shadow-scrapbook border border-ash/40 relative overflow-hidden">
             <div className="mb-6">
@@ -329,17 +355,30 @@ export default function AdminDashboard() {
               </h2>
             </div>
 
-            {uploadError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3.5 mb-5 text-[13px] font-sans font-medium">
-                {uploadError}
-              </div>
-            )}
+            {/* Bounce Alerts */}
+            <AnimatePresence>
+              {uploadError && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 20 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3.5 text-[13px] font-sans font-medium overflow-hidden"
+                >
+                  {uploadError}
+                </motion.div>
+              )}
 
-            {uploadSuccess && (
-              <div className="bg-green-50 border border-green-200 text-green-700 rounded-xl p-3.5 mb-5 text-[13px] font-sans font-medium">
-                {uploadSuccess}
-              </div>
-            )}
+              {uploadSuccess && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 20 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  className="bg-green-50 border border-green-200 text-green-700 rounded-xl p-3.5 text-[13px] font-sans font-medium overflow-hidden"
+                >
+                  {uploadSuccess}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div className="space-y-4">
               {/* TITLE */}
@@ -414,7 +453,7 @@ export default function AdminDashboard() {
                 </label>
 
                 {!title ? (
-                  <div className="text-center py-6 px-4 bg-linen border-2 border-dashed border-ash rounded-2xl font-sans text-[12px] text-stone font-semibold">
+                  <div className="text-center py-6 px-4 bg-linen border-2 border-dashed border-ash rounded-2xl font-sans text-[12px] text-stone font-semibold select-none">
                     Dosya yüklemek için önce bir başlık girmelisiniz.
                   </div>
                 ) : (
@@ -440,17 +479,24 @@ export default function AdminDashboard() {
                   />
                 )}
 
-                {uploading && (
-                  <div className="mt-3 space-y-1.5">
-                    <div className="flex justify-between text-[12px] font-sans text-graphite font-bold">
-                      <span>Dosya Sunucuya Gönderiliyor...</span>
-                      <span>%{uploadProgress}</span>
-                    </div>
-                    <div className="w-full bg-[#efefef] rounded-full h-2 overflow-hidden">
-                      <div className="bg-ink h-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
-                    </div>
-                  </div>
-                )}
+                <AnimatePresence>
+                  {uploading && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mt-3 space-y-1.5 overflow-hidden"
+                    >
+                      <div className="flex justify-between text-[12px] font-sans text-graphite font-bold">
+                        <span>Dosya Sunucuya Gönderiliyor...</span>
+                        <span>%{uploadProgress}</span>
+                      </div>
+                      <div className="w-full bg-[#efefef] rounded-full h-2 overflow-hidden">
+                        <div className="bg-ink h-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </div>
@@ -467,17 +513,29 @@ export default function AdminDashboard() {
               </h3>
             </div>
 
-            {catError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3.5 mb-4 text-[13px] font-sans font-medium">
-                {catError}
-              </div>
-            )}
+            <AnimatePresence>
+              {catError && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 16 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3.5 text-[13px] font-sans font-medium overflow-hidden"
+                >
+                  {catError}
+                </motion.div>
+              )}
 
-            {catSuccess && (
-              <div className="bg-green-50 border border-green-200 text-green-700 rounded-xl p-3.5 mb-4 text-[13px] font-sans font-medium">
-                {catSuccess}
-              </div>
-            )}
+              {catSuccess && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 16 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  className="bg-green-50 border border-green-200 text-green-700 rounded-xl p-3.5 text-[13px] font-sans font-medium overflow-hidden"
+                >
+                  {catSuccess}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <form onSubmit={handleCreateCategory} className="flex gap-2">
               <input
@@ -490,7 +548,7 @@ export default function AdminDashboard() {
               />
               <button
                 type="submit"
-                className="bg-ink text-white font-sans text-[13px] font-bold px-4 rounded-xl flex items-center gap-1 hover:opacity-90 cursor-pointer"
+                className="bg-ink text-white font-sans text-[13px] font-bold px-4 rounded-xl flex items-center gap-1 hover:opacity-90 active:scale-95 transition-all cursor-pointer"
               >
                 <Plus size={16} />
                 Ekle
@@ -504,7 +562,7 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-[36px] p-6 md:p-8 shadow-scrapbook border border-ash/40 relative overflow-hidden admin-panel-pattern">
             <div className="mb-6 relative z-10">
               <strong className="text-[#ff4500] font-sans text-[12px] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <FileDown size={14} />
+                <FileDown size={14} className="stroke-[2.5]" />
                 KÜTÜPHANE YÖNETİMİ
               </strong>
               <h2 className="font-serif text-[26px] font-normal text-ink tracking-tight mt-1">
@@ -512,150 +570,160 @@ export default function AdminDashboard() {
               </h2>
             </div>
 
-            {/* DOCUMENT GRID SCROLL AREA */}
+            {/* DOCUMENT GRID SCROLL AREA WITH OPTIMISTIC FRAME */}
             <div className="admin-list relative z-10 max-h-[700px] overflow-y-auto pr-1 space-y-4">
-              {pdfs.length > 0 ? (
-                pdfs.map((pdf) => (
-                  <div
-                    key={pdf.id}
-                    className="admin-item bg-[#f7f7f7] border border-ash/60 rounded-2xl p-4 flex flex-col gap-3 justify-between transition hover:border-stone"
-                  >
-                    {editingId === pdf.id ? (
-                      /* EDIT MODE FORM FIELDS */
-                      <div className="w-full space-y-3">
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-sans font-bold uppercase text-graphite">
-                            Döküman Başlığı
-                          </label>
-                          <input
-                            type="text"
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                            className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px]"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-sans font-bold uppercase text-graphite">
-                            Açıklama
-                          </label>
-                          <textarea
-                            value={editDesc}
-                            onChange={(e) => setEditDesc(e.target.value)}
-                            className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px] resize-none"
-                            rows={2}
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3 items-center">
+              <AnimatePresence mode="popLayout">
+                {pdfs.length > 0 ? (
+                  pdfs.map((pdf) => (
+                    <motion.div
+                      key={pdf.id}
+                      layout
+                      initial={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, marginBottom: 0, border: 0, overflow: "hidden" }}
+                      transition={{ type: "spring", stiffness: 350, damping: 26 }}
+                      className="admin-item bg-[#f7f7f7] border border-ash/60 rounded-2xl p-4 flex flex-col gap-3 justify-between transition hover:border-stone"
+                    >
+                      {editingId === pdf.id ? (
+                        /* EDIT MODE FORM FIELDS */
+                        <div className="w-full space-y-3">
                           <div className="space-y-1">
                             <label className="text-[11px] font-sans font-bold uppercase text-graphite">
-                              Kategori
+                              Döküman Başlığı
                             </label>
-                            <select
-                              value={editCatId}
-                              onChange={(e) => setEditCatId(e.target.value)}
-                              className="w-full bg-white border border-ash rounded-lg px-2 py-2 outline-none font-sans text-[13px]"
-                            >
-                              {categories.map((cat) => (
-                                <option key={cat.id} value={cat.id}>
-                                  {cat.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 pt-4">
                             <input
-                              type="checkbox"
-                              id={`edit-feat-${pdf.id}`}
-                              checked={editFeatured}
-                              onChange={(e) => setEditFeatured(e.target.checked)}
-                              className="w-4 h-4 rounded text-ink cursor-pointer"
+                              type="text"
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px]"
                             />
-                            <label
-                              htmlFor={`edit-feat-${pdf.id}`}
-                              className="text-[12px] font-sans font-semibold text-ink cursor-pointer"
-                            >
-                              Öne Çıkarılsın
-                            </label>
                           </div>
-                        </div>
 
-                        {/* EDIT ACTION BUTTONS */}
-                        <div className="flex justify-end gap-2 pt-2 border-t border-ash/40">
-                          <button
-                            onClick={() => handleUpdatePdf(pdf.id)}
-                            className="bg-green-600 text-white font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer"
-                          >
-                            <Check size={14} /> Kaydet
-                          </button>
-                          <button
-                            onClick={() => setEditingId(null)}
-                            className="bg-white text-ink border border-ash font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer"
-                          >
-                            <X size={14} /> İptal
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      /* READ-ONLY CARD ROW */
-                      <div className="flex justify-between items-center w-full">
-                        <div className="flex items-center gap-3">
-                          <div className="w-[42px] h-[42px] bg-white border border-ash rounded-xl flex items-center justify-center text-lg select-none">
-                            📄
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-sans font-bold uppercase text-graphite">
+                              Açıklama
+                            </label>
+                            <textarea
+                              value={editDesc}
+                              onChange={(e) => setEditDesc(e.target.value)}
+                              className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px] resize-none"
+                              rows={2}
+                            />
                           </div>
-                          <div>
-                            <h4 className="text-[14px] font-sans font-bold text-ink leading-tight line-clamp-1">
-                              {pdf.title}
-                            </h4>
-                            <div className="flex gap-2.5 text-[11px] font-sans text-graphite mt-1 font-semibold">
-                              <span className="text-[#ff4500]">{pdf.category.name}</span>
-                              <span>•</span>
-                              <span>{pdf.views} izlenme</span>
-                              {pdf.featured && (
-                                <>
-                                  <span>•</span>
-                                  <span className="text-yellow-600 font-bold uppercase tracking-wider text-[10px]">
-                                    Öne Çıkan
-                                  </span>
-                                </>
-                              )}
+
+                          <div className="grid grid-cols-2 gap-3 items-center">
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-sans font-bold uppercase text-graphite">
+                                Kategori
+                              </label>
+                              <select
+                                value={editCatId}
+                                onChange={(e) => setEditCatId(e.target.value)}
+                                className="w-full bg-white border border-ash rounded-lg px-2 py-2 outline-none font-sans text-[13px]"
+                              >
+                                {categories.map((cat) => (
+                                  <option key={cat.id} value={cat.id}>
+                                    {cat.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 pt-4">
+                              <input
+                                type="checkbox"
+                                id={`edit-feat-${pdf.id}`}
+                                checked={editFeatured}
+                                onChange={(e) => setEditFeatured(e.target.checked)}
+                                className="w-4 h-4 rounded text-ink cursor-pointer"
+                              />
+                              <label
+                                htmlFor={`edit-feat-${pdf.id}`}
+                                className="text-[12px] font-sans font-semibold text-ink cursor-pointer"
+                              >
+                                Öne Çıkarılsın
+                              </label>
                             </div>
                           </div>
-                        </div>
 
-                        {/* LIST ROW TOOL ACTIONS */}
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => startEditing(pdf)}
-                            className="p-2 bg-white border border-ash hover:border-stone rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
-                            title="Düzenle"
-                          >
-                            <Edit3 size={14} />
-                          </button>
-
-                          <button
-                            onClick={() => handleDeletePdf(pdf.id)}
-                            className="p-2 bg-white border border-ash hover:border-red-400 hover:text-red-500 rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
-                            title="Sil"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          {/* EDIT ACTION BUTTONS */}
+                          <div className="flex justify-end gap-2 pt-2 border-t border-ash/40">
+                            <button
+                              onClick={() => handleUpdatePdf(pdf.id)}
+                              className="bg-green-600 text-white font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer hover:opacity-90 transition"
+                            >
+                              <Check size={14} /> Kaydet
+                            </button>
+                            <button
+                              onClick={() => setEditingId(null)}
+                              className="bg-white text-ink border border-ash font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer hover:bg-linen/80 transition"
+                            >
+                              <X size={14} /> İptal
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-12 px-4 bg-linen rounded-2xl border-2 border-dashed border-ash">
-                  <span className="text-[28px] block mb-1">📁</span>
-                  <h4 className="font-serif text-md font-bold text-ink">Henüz PDF Yüklenmemiş</h4>
-                  <p className="text-[12px] text-graphite font-sans mt-0.5">
-                    Sol taraftaki form aracılığıyla ilk dökümanı hemen yükleyebilirsiniz.
-                  </p>
-                </div>
-              )}
+                      ) : (
+                        /* READ-ONLY CARD ROW */
+                        <div className="flex justify-between items-center w-full">
+                          <div className="flex items-center gap-3">
+                            <div className="w-[42px] h-[42px] bg-white border border-ash rounded-xl flex items-center justify-center text-lg select-none">
+                              📄
+                            </div>
+                            <div>
+                              <h4 className="text-[14px] font-sans font-bold text-ink leading-tight line-clamp-1">
+                                {pdf.title}
+                              </h4>
+                              <div className="flex gap-2.5 text-[11px] font-sans text-graphite mt-1 font-semibold">
+                                <span className="text-[#ff4500]">{pdf.category.name}</span>
+                                <span>•</span>
+                                <span>{pdf.views} izlenme</span>
+                                {pdf.featured && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="text-yellow-600 font-bold uppercase tracking-wider text-[10px]">
+                                      Öne Çıkan
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* LIST ROW TOOL ACTIONS */}
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => startEditing(pdf)}
+                              className="p-2 bg-white border border-ash hover:border-stone rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
+                              title="Düzenle"
+                            >
+                              <Edit3 size={14} />
+                            </button>
+
+                            <button
+                              onClick={() => handleDeletePdf(pdf.id)}
+                              className="p-2 bg-white border border-ash hover:border-red-400 hover:text-red-500 rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
+                              title="Sil"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </motion.div>
+                  ))
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="text-center py-12 px-4 bg-linen rounded-2xl border-2 border-dashed border-ash"
+                  >
+                    <span className="text-[28px] block mb-1">📁</span>
+                    <h4 className="font-serif text-md font-bold text-ink">Henüz PDF Yüklenmemiş</h4>
+                    <p className="text-[12px] text-graphite font-sans mt-0.5">
+                      Sol taraftaki form aracılığıyla ilk dökümanı hemen yükleyebilirsiniz.
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

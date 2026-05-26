@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Layers, Search, Loader2 } from "lucide-react";
+import { ArrowRight, BookOpen, Search, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import PdfCard from "@/components/pdf-card";
 import CategoryCard from "@/components/category-card";
 import SearchBar from "@/components/search-bar";
@@ -30,6 +31,16 @@ interface Category {
     pdfs: number;
   };
 }
+
+const listContainerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.06,
+    },
+  },
+};
 
 export default function HomePage() {
   const [pdfs, setPdfs] = useState<Pdf[]>([]);
@@ -83,11 +94,21 @@ export default function HomePage() {
   });
 
   return (
-    <div className="w-full">
+    <div className="w-full relative overflow-hidden">
+      {/* BACKGROUND DESK ATMOSPHERE */}
+      <div className="absolute -top-12 left-10 w-96 h-96 bg-mint/5 rounded-full filter blur-[100px] pointer-events-none z-0" />
+      <div className="absolute top-[60%] right-5 w-80 h-80 bg-periwinkle/5 rounded-full filter blur-[90px] pointer-events-none z-0" />
+
       {/* HERO SECTION */}
-      <section className="hero py-[80px] md:py-[110px] relative">
+      <section className="hero py-[60px] md:py-[90px] relative z-10">
         <div className="max-w-[1280px] mx-auto px-4 md:px-0 hero-grid grid grid-cols-1 lg:grid-cols-2 gap-[50px] lg:gap-[70px] items-center">
-          <div>
+          
+          {/* LEFT INTRO HERO */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 24 }}
+          >
             <h1 className="font-serif text-[42px] sm:text-[52px] lg:text-[66px] leading-[1.05] tracking-tighter text-ink font-normal max-w-[650px]">
               PDF arşivini modern ve estetik şekilde yönet.
             </h1>
@@ -100,22 +121,31 @@ export default function HomePage() {
             <div className="hero-actions mt-9 flex flex-wrap gap-4">
               <a
                 href="#arsiv"
-                className="bg-ink text-white font-sans text-[15px] font-semibold px-[22px] py-3.5 rounded-full inline-flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-scrapbook-hover transition duration-250"
+                className="bg-ink text-white font-sans text-[15px] font-semibold px-[22px] py-3.5 rounded-full inline-flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 hover:shadow-scrapbook-hover transition-all duration-200"
               >
                 PDF&apos;leri Görüntüle
                 <ArrowRight size={16} />
               </a>
               <a
                 href="#kategoriler"
-                className="bg-white text-ink border border-ash font-sans text-[15px] font-semibold px-[22px] py-3.5 rounded-full inline-flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-scrapbook-hover transition duration-250"
+                className="bg-white text-ink border border-ash font-sans text-[15px] font-semibold px-[22px] py-3.5 rounded-full inline-flex items-center gap-2 hover:-translate-y-0.5 active:scale-95 hover:shadow-scrapbook-hover transition-all duration-200"
               >
                 Kategori Keşfet
               </a>
             </div>
-          </div>
+          </motion.div>
 
           {/* RIGHT HERO SIDE: DYNAMIC LIBRARY CARD */}
-          <div id="arsiv" className="dashboard dashboard-canvas-overlay relative bg-white rounded-[30px] p-6 shadow-scrapbook overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 24 }}
+            id="arsiv"
+            className="dashboard dashboard-canvas-overlay relative bg-white rounded-[30px] p-6 shadow-scrapbook overflow-hidden"
+          >
+            {/* Washi tape details */}
+            <div className="absolute top-2 left-6 w-20 h-6.5 bg-[#fde99b]/40 rotate-[-4deg] z-30 opacity-70 select-none border-b border-dashed border-ink/5" style={{ clipPath: "polygon(0% 0%, 5% 100%, 95% 100%, 100% 0%)" }} />
+
             <div className="dashboard-top flex justify-between items-center mb-6 relative z-20">
               <div className="w-full">
                 <div className="flex justify-between items-center">
@@ -128,7 +158,7 @@ export default function HomePage() {
                   <select
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
-                    className="bg-[#f7f7f7] text-[13px] font-sans font-semibold border border-ash rounded-full px-3 py-1.5 outline-none cursor-pointer text-ink hover:bg-white transition"
+                    className="bg-[#f7f7f7] text-[13px] font-sans font-semibold border border-ash rounded-full px-3 py-1.5 outline-none cursor-pointer text-ink hover:bg-white active:scale-95 transition"
                   >
                     <option value="recent">En Yeniler</option>
                     <option value="popular">En Çok Okunanlar</option>
@@ -141,61 +171,76 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* DYNAMIC LISTING */}
+            {/* DYNAMIC LISTING WITH FRAMER CASCADES */}
             <div className="relative z-20 max-h-[380px] overflow-y-auto pr-1">
-              {loading ? (
-                // SKELETON LOADING
-                <div className="flex flex-col gap-3 py-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="animate-pulse bg-[#f7f7f7] rounded-[22px] p-5 flex justify-between items-center">
-                      <div className="flex gap-4 items-center w-full">
-                        <div className="w-[58px] h-[58px] rounded-[18px] bg-ash/60" />
-                        <div className="flex-1 space-y-2">
-                          <div className="h-4 bg-ash/60 rounded w-2/3" />
-                          <div className="h-3 bg-ash/60 rounded w-1/3" />
+              <AnimatePresence mode="popLayout">
+                {loading ? (
+                  // SKELETON LOADING
+                  <div className="flex flex-col gap-3 py-4">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="animate-pulse bg-[#f7f7f7] rounded-[22px] p-5 flex justify-between items-center">
+                        <div className="flex gap-4 items-center w-full">
+                          <div className="w-[58px] h-[58px] rounded-[18px] bg-ash/60" />
+                          <div className="flex-1 space-y-2">
+                            <div className="h-4 bg-ash/60 rounded w-2/3" />
+                            <div className="h-3 bg-ash/60 rounded w-1/3" />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ) : filteredPdfs.length > 0 ? (
-                filteredPdfs.map((pdf) => (
-                  <PdfCard
-                    key={pdf.id}
-                    id={pdf.id}
-                    title={pdf.title}
-                    category={pdf.category}
-                    pdfUrl={pdf.pdfUrl}
-                    views={pdf.views}
-                    downloads={pdf.downloads}
-                    description={pdf.description}
-                  />
-                ))
-              ) : (
-                // EMPTY STATE
-                <div className="text-center py-12 px-4 bg-[#f7f7f7] rounded-[22px] border-2 border-dashed border-ash">
-                  <span className="text-[32px] block mb-2 select-none">📭</span>
-                  <h4 className="font-serif text-lg font-bold text-ink">Eşleşen PDF Bulunamadı</h4>
-                  <p className="text-[13px] text-graphite font-sans mt-1">
-                    Farklı bir arama yapmayı veya kategori filtresini temizlemeyi deneyin.
-                  </p>
-                  {selectedCategory && (
-                    <button
-                      onClick={() => setSelectedCategory("")}
-                      className="mt-3.5 bg-ink text-white font-sans text-[12px] font-semibold py-1.5 px-3.5 rounded-full cursor-pointer"
-                    >
-                      Filtreyi Temizle
-                    </button>
-                  )}
-                </div>
-              )}
+                    ))}
+                  </div>
+                ) : filteredPdfs.length > 0 ? (
+                  <motion.div
+                    variants={listContainerVariants}
+                    initial="hidden"
+                    animate="show"
+                    className="space-y-1"
+                  >
+                    {filteredPdfs.map((pdf) => (
+                      <PdfCard
+                        key={pdf.id}
+                        id={pdf.id}
+                        title={pdf.title}
+                        category={pdf.category}
+                        pdfUrl={pdf.pdfUrl}
+                        views={pdf.views}
+                        downloads={pdf.downloads}
+                        description={pdf.description}
+                      />
+                    ))}
+                  </motion.div>
+                ) : (
+                  // AUDITED HANDWRITTEN SCRAPBOOK EMPTY STATE
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    className="text-center py-12 px-6 bg-[#fdfaf6] border border-ash/40 rounded-[24px] shadow-sm relative overflow-hidden"
+                  >
+                    <div className="absolute top-0 left-0 w-full h-1 bg-[#ff4500]/10" />
+                    <span className="text-[34px] block mb-2 select-none">📭</span>
+                    <h4 className="font-serif text-lg font-bold text-ink">Eşleşen PDF Bulunamadı</h4>
+                    <p className="text-[13px] text-graphite font-sans mt-1 max-w-sm mx-auto leading-relaxed">
+                      Arama terimini değiştirebilir veya aktif kategori filtrelemesini kaldırarak tüm kütüphaneyi yeniden listeleyebilirsiniz.
+                    </p>
+                    {selectedCategory && (
+                      <button
+                        onClick={() => setSelectedCategory("")}
+                        className="mt-4 bg-ink text-white font-sans text-[12px] font-bold py-2 px-4 rounded-full hover:opacity-90 active:scale-95 transition cursor-pointer"
+                      >
+                        Kategori Filtresini Kaldır
+                      </button>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* CATEGORIES SECTION */}
-      <section id="kategoriler" className="py-[80px] md:py-[100px] border-t border-ash/40">
+      <section id="kategoriler" className="py-[70px] md:py-[90px] border-t border-ash/30 relative z-10">
         <div className="max-w-[1280px] mx-auto px-4 md:px-0">
           <div className="section-title text-center mb-[50px] md:mb-[60px]">
             <h2 className="font-serif text-[38px] sm:text-[46px] lg:text-[54px] leading-[1.05] tracking-tight font-normal text-ink mb-4">
@@ -203,12 +248,18 @@ export default function HomePage() {
             </h2>
             <p className="max-w-[700px] mx-auto text-[15px] sm:text-[16px] leading-relaxed text-graphite font-sans font-medium">
               Tüm dökümanlarını düzenli kategoriler altında sakla ve kullanıcıların kolayca erişmesini sağla.
-              Filtrelemek istediğin kategoriye tıkla.
+              Filtrelemek istediğin kategoriye tıklayarak kütüphaneyi anında güncelle.
             </p>
           </div>
 
-          {/* CATEGORIES GRID */}
-          <div className="category-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[22px]">
+          {/* CATEGORIES GRID WITH CASACADING SPRING ENTRY */}
+          <motion.div
+            variants={listContainerVariants}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-50px" }}
+            className="category-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[22px]"
+          >
             {categories.map((cat) => (
               <CategoryCard
                 key={cat.id}
@@ -218,7 +269,7 @@ export default function HomePage() {
                 onClick={() => handleCategorySelect(cat.slug)}
               />
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
     </div>

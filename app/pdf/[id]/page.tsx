@@ -64,11 +64,14 @@ export default async function PdfPage({ params }: PdfPageProps) {
         </div>
 
         {/* METADATA SIDE PANEL */}
-        <div className="bg-white rounded-3xl p-6 shadow-scrapbook border border-ash/40 space-y-6 relative overflow-hidden">
+        <div className="bg-white rounded-[32px] p-6 shadow-scrapbook border border-ash/40 space-y-6 relative overflow-hidden admin-panel-pattern">
+          {/* Sticky note tape accent */}
+          <div className="absolute top-2 left-1/3 w-20 h-6 bg-periwinkle/40 border-b border-dashed border-ink/5 rotate-[-2deg] z-30 select-none opacity-80" style={{ clipPath: "polygon(0% 0%, 5% 100%, 95% 100%, 100% 0%)" }} />
+
           {/* Decorative scrapbook corner overlay */}
           <div className="absolute top-0 right-0 w-24 h-24 bg-marigold/10 rounded-bl-[80px] pointer-events-none" />
 
-          <div>
+          <div className="relative z-10">
             <span className="bg-periwinkle/30 text-ink font-sans font-bold text-[11px] px-3 py-1 rounded-full uppercase tracking-wider">
               {pdf.category.name}
             </span>
@@ -78,7 +81,7 @@ export default async function PdfPage({ params }: PdfPageProps) {
           </div>
 
           {pdf.description && (
-            <div className="border-t border-ash/60 pt-4">
+            <div className="border-t border-ash/60 pt-4 relative z-10">
               <h4 className="text-ink font-bold font-sans text-[13px] uppercase tracking-wider mb-2">
                 Açıklama
               </h4>
@@ -88,7 +91,7 @@ export default async function PdfPage({ params }: PdfPageProps) {
             </div>
           )}
 
-          <div className="border-t border-ash/60 pt-4 space-y-3 font-sans text-[14px] font-semibold text-graphite">
+          <div className="border-t border-ash/60 pt-4 space-y-3 font-sans text-[14px] font-semibold text-graphite relative z-10">
             <h4 className="text-ink font-bold text-[13px] uppercase tracking-wider mb-2">
               Döküman İstatistikleri
             </h4>
@@ -124,9 +127,10 @@ export default async function PdfPage({ params }: PdfPageProps) {
             </div>
           </div>
 
-          <div className="pt-4">
+          <div className="pt-4 relative z-10">
             <a
               href={`/api/pdfs/${pdf.id}/download`}
+              target="_blank"
               className="w-full bg-ink text-white font-sans text-[15px] font-bold py-3.5 rounded-full inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-scrapbook-hover transition duration-200 cursor-pointer"
             >
               <Download size={18} />
