@@ -44,6 +44,18 @@ export async function POST(request: Request) {
       counter++;
     }
 
+    // Verify that the selected categoryId still exists in the database
+    const categoryExists = await prisma.category.findUnique({
+      where: { id: categoryId },
+    });
+
+    if (!categoryExists) {
+      return NextResponse.json(
+        { error: "Seçilen kategori geçerli değil veya silinmiş. Lütfen sayfayı yenileyip tekrar deneyin." },
+        { status: 400 }
+      );
+    }
+
     const newPdf = await prisma.pdf.create({
       data: {
         title,

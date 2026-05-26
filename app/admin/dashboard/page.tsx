@@ -7,7 +7,6 @@ import { UploadDropzone } from "@/lib/uploadthing";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2,
-  FileText,
   Plus,
   Trash2,
   Edit3,
@@ -38,6 +37,9 @@ interface Category {
   id: string;
   name: string;
   slug: string;
+  _count?: {
+    pdfs: number;
+  };
 }
 
 export default function AdminDashboard() {
@@ -47,6 +49,7 @@ export default function AdminDashboard() {
   const [pdfs, setPdfs] = useState<Pdf[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"pdfs" | "categories">("pdfs");
 
   // Stats
   const [totalPdfs, setTotalPdfs] = useState(0);
@@ -69,12 +72,16 @@ export default function AdminDashboard() {
   const [catError, setCatError] = useState("");
   const [catSuccess, setCatSuccess] = useState("");
 
-  // Inline Edit states
+  // Inline PDF Edit states
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editCatId, setEditCatId] = useState("");
   const [editFeatured, setEditFeatured] = useState(false);
+
+  // Inline Category Edit states
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editCatName, setEditCatName] = useState("");
 
   // Sync data on load
   useEffect(() => {
@@ -184,6 +191,61 @@ export default function AdminDashboard() {
     }
   };
 
+  // Handle Category Deletion
+  const handleDeleteCategory = async (id: string) => {
+    if (!confirm("Bu kategoriyi silmek istediğinize emin misiniz?")) return;
+
+    try {
+      setCatError("");
+      setCatSuccess("");
+
+      const res = await fetch(`/api/categories/${id}`, {
+        method: "DELETE",
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setCatSuccess("Kategori başarıyla silindi!");
+        loadDashboardData();
+      } else {
+        setCatError(data.error || "Kategori silinemedi.");
+      }
+    } catch (err) {
+      console.error("Category deletion error:", err);
+      setCatError("Kategori silinirken sistemsel hata oluştu.");
+    }
+  };
+
+  // Handle Category Edit Save
+  const handleUpdateCategory = async (id: string) => {
+    if (!editCatName.trim()) return;
+
+    try {
+      setCatError("");
+      setCatSuccess("");
+
+      const res = await fetch(`/api/categories/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editCatName.trim() }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setEditingCatId(null);
+        setCatSuccess("Kategori başarıyla güncellendi!");
+        loadDashboardData();
+      } else {
+        setCatError(data.error || "Kategori güncellenemedi.");
+      }
+    } catch (err) {
+      console.error("Category edit error:", err);
+      setCatError("Kategori güncellenirken hata oluştu.");
+    }
+  };
+
   // Handle PDF Deletion
   const handleDeletePdf = async (id: string) => {
     if (!confirm("Bu PDF dökümanını silmek istediğinize emin misiniz?")) return;
@@ -274,7 +336,7 @@ export default function AdminDashboard() {
         </div>
       </motion.div>
 
-      {/* STATS ANALYTICS GRID WITH SPRING REVEALS */}
+      {/* STATS ANALYTICS GRID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
         {/* Total PDFs */}
         <motion.div
@@ -557,170 +619,275 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: MANAGE LIST (COL-SPAN-7) */}
+        {/* RIGHT COLUMN: MANAGE PANEL SWITCHER (COL-SPAN-7) */}
         <div className="lg:col-span-7">
           <div className="bg-white rounded-[36px] p-6 md:p-8 shadow-scrapbook border border-ash/40 relative overflow-hidden admin-panel-pattern">
-            <div className="mb-6 relative z-10">
-              <strong className="text-[#ff4500] font-sans text-[12px] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <FileDown size={14} className="stroke-[2.5]" />
-                KÜTÜPHANE YÖNETİMİ
-              </strong>
-              <h2 className="font-serif text-[26px] font-normal text-ink tracking-tight mt-1">
-                Dosya Düzenleme ve Silme
-              </h2>
+            
+            {/* TABS SWITCHER BARS */}
+            <div className="flex gap-6 mb-6 border-b border-ash/50 pb-3 relative z-20">
+              <button
+                onClick={() => setActiveTab("pdfs")}
+                className={`font-serif text-[18px] pb-1 cursor-pointer transition font-bold outline-none ${
+                  activeTab === "pdfs" ? "text-ink border-b-2 border-ink" : "text-stone hover:text-ink/80"
+                }`}
+              >
+                PDF Yönetimi
+              </button>
+              <button
+                onClick={() => setActiveTab("categories")}
+                className={`font-serif text-[18px] pb-1 cursor-pointer transition font-bold outline-none ${
+                  activeTab === "categories" ? "text-ink border-b-2 border-ink" : "text-stone hover:text-ink/80"
+                }`}
+              >
+                Kategori Yönetimi
+              </button>
             </div>
 
-            {/* DOCUMENT GRID SCROLL AREA WITH OPTIMISTIC FRAME */}
-            <div className="admin-list relative z-10 max-h-[700px] overflow-y-auto pr-1 space-y-4">
-              <AnimatePresence mode="popLayout">
-                {pdfs.length > 0 ? (
-                  pdfs.map((pdf) => (
-                    <motion.div
-                      key={pdf.id}
-                      layout
-                      initial={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, marginBottom: 0, border: 0, overflow: "hidden" }}
-                      transition={{ type: "spring", stiffness: 350, damping: 26 }}
-                      className="admin-item bg-[#f7f7f7] border border-ash/60 rounded-2xl p-4 flex flex-col gap-3 justify-between transition hover:border-stone"
-                    >
-                      {editingId === pdf.id ? (
-                        /* EDIT MODE FORM FIELDS */
-                        <div className="w-full space-y-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-sans font-bold uppercase text-graphite">
-                              Döküman Başlığı
-                            </label>
-                            <input
-                              type="text"
-                              value={editTitle}
-                              onChange={(e) => setEditTitle(e.target.value)}
-                              className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px]"
-                            />
-                          </div>
+            {/* TAB CONTENTS */}
+            <div className="relative z-10 max-h-[700px] overflow-y-auto pr-1 space-y-4">
+              <AnimatePresence mode="wait">
+                {activeTab === "pdfs" ? (
+                  /* PDF MANAGEMENT TAB PANEL */
+                  <motion.div
+                    key="pdfs-tab"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.15 }}
+                    className="space-y-4"
+                  >
+                    <AnimatePresence mode="popLayout">
+                      {pdfs.length > 0 ? (
+                        pdfs.map((pdf) => (
+                          <motion.div
+                            key={pdf.id}
+                            layout
+                            initial={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, marginBottom: 0, border: 0, overflow: "hidden" }}
+                            transition={{ type: "spring", stiffness: 350, damping: 26 }}
+                            className="admin-item bg-[#f7f7f7] border border-ash/60 rounded-2xl p-4 flex flex-col gap-3 justify-between transition hover:border-stone"
+                          >
+                            {editingId === pdf.id ? (
+                              /* PDF EDIT FORM */
+                              <div className="w-full space-y-3">
+                                <div className="space-y-1">
+                                  <label className="text-[11px] font-sans font-bold uppercase text-graphite">
+                                    Döküman Başlığı
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
+                                    className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px]"
+                                  />
+                                </div>
 
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-sans font-bold uppercase text-graphite">
-                              Açıklama
-                            </label>
-                            <textarea
-                              value={editDesc}
-                              onChange={(e) => setEditDesc(e.target.value)}
-                              className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px] resize-none"
-                              rows={2}
-                            />
-                          </div>
+                                <div className="space-y-1">
+                                  <label className="text-[11px] font-sans font-bold uppercase text-graphite">
+                                    Açıklama
+                                  </label>
+                                  <textarea
+                                    value={editDesc}
+                                    onChange={(e) => setEditDesc(e.target.value)}
+                                    className="w-full bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px] resize-none"
+                                    rows={2}
+                                  />
+                                </div>
 
-                          <div className="grid grid-cols-2 gap-3 items-center">
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-sans font-bold uppercase text-graphite">
-                                Kategori
-                              </label>
-                              <select
-                                value={editCatId}
-                                onChange={(e) => setEditCatId(e.target.value)}
-                                className="w-full bg-white border border-ash rounded-lg px-2 py-2 outline-none font-sans text-[13px]"
-                              >
-                                {categories.map((cat) => (
-                                  <option key={cat.id} value={cat.id}>
-                                    {cat.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
+                                <div className="grid grid-cols-2 gap-3 items-center">
+                                  <div className="space-y-1">
+                                    <label className="text-[11px] font-sans font-bold uppercase text-graphite">
+                                      Kategori
+                                    </label>
+                                    <select
+                                      value={editCatId}
+                                      onChange={(e) => setEditCatId(e.target.value)}
+                                      className="w-full bg-white border border-ash rounded-lg px-2 py-2 outline-none font-sans text-[13px]"
+                                    >
+                                      {categories.map((cat) => (
+                                        <option key={cat.id} value={cat.id}>
+                                          {cat.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
 
-                            <div className="flex items-center gap-1.5 pt-4">
-                              <input
-                                type="checkbox"
-                                id={`edit-feat-${pdf.id}`}
-                                checked={editFeatured}
-                                onChange={(e) => setEditFeatured(e.target.checked)}
-                                className="w-4 h-4 rounded text-ink cursor-pointer"
-                              />
-                              <label
-                                htmlFor={`edit-feat-${pdf.id}`}
-                                className="text-[12px] font-sans font-semibold text-ink cursor-pointer"
-                              >
-                                Öne Çıkarılsın
-                              </label>
-                            </div>
-                          </div>
+                                  <div className="flex items-center gap-1.5 pt-4">
+                                    <input
+                                      type="checkbox"
+                                      id={`edit-feat-${pdf.id}`}
+                                      checked={editFeatured}
+                                      onChange={(e) => setEditFeatured(e.target.checked)}
+                                      className="w-4 h-4 rounded text-ink cursor-pointer"
+                                    />
+                                    <label
+                                      htmlFor={`edit-feat-${pdf.id}`}
+                                      className="text-[12px] font-sans font-semibold text-ink cursor-pointer"
+                                    >
+                                      Öne Çıkarılsın
+                                    </label>
+                                  </div>
+                                </div>
 
-                          {/* EDIT ACTION BUTTONS */}
-                          <div className="flex justify-end gap-2 pt-2 border-t border-ash/40">
-                            <button
-                              onClick={() => handleUpdatePdf(pdf.id)}
-                              className="bg-green-600 text-white font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer hover:opacity-90 transition"
-                            >
-                              <Check size={14} /> Kaydet
-                            </button>
-                            <button
-                              onClick={() => setEditingId(null)}
-                              className="bg-white text-ink border border-ash font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer hover:bg-linen/80 transition"
-                            >
-                              <X size={14} /> İptal
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        /* READ-ONLY CARD ROW */
-                        <div className="flex justify-between items-center w-full">
-                          <div className="flex items-center gap-3">
-                            <div className="w-[42px] h-[42px] bg-white border border-ash rounded-xl flex items-center justify-center text-lg select-none">
-                              📄
-                            </div>
-                            <div>
-                              <h4 className="text-[14px] font-sans font-bold text-ink leading-tight line-clamp-1">
-                                {pdf.title}
-                              </h4>
-                              <div className="flex gap-2.5 text-[11px] font-sans text-graphite mt-1 font-semibold">
-                                <span className="text-[#ff4500]">{pdf.category.name}</span>
-                                <span>•</span>
-                                <span>{pdf.views} izlenme</span>
-                                {pdf.featured && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="text-yellow-600 font-bold uppercase tracking-wider text-[10px]">
-                                      Öne Çıkan
-                                    </span>
-                                  </>
-                                )}
+                                <div className="flex justify-end gap-2 pt-2 border-t border-ash/40">
+                                  <button
+                                    onClick={() => handleUpdatePdf(pdf.id)}
+                                    className="bg-green-600 text-white font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer hover:opacity-90 transition"
+                                  >
+                                    <Check size={14} /> Kaydet
+                                  </button>
+                                  <button
+                                    onClick={() => setEditingId(null)}
+                                    className="bg-white text-ink border border-ash font-sans text-[12px] font-bold py-1.5 px-3 rounded-full flex items-center gap-1 cursor-pointer hover:bg-linen/80 transition"
+                                  >
+                                    <X size={14} /> İptal
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          </div>
+                            ) : (
+                              /* PDF DISPLAY */
+                              <div className="flex justify-between items-center w-full">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-[42px] h-[42px] bg-white border border-ash rounded-xl flex items-center justify-center text-lg select-none">
+                                    📄
+                                  </div>
+                                  <div>
+                                    <h4 className="text-[14px] font-sans font-bold text-ink leading-tight line-clamp-1">
+                                      {pdf.title}
+                                    </h4>
+                                    <div className="flex gap-2.5 text-[11px] font-sans text-graphite mt-1 font-semibold">
+                                      <span className="text-[#ff4500]">{pdf.category.name}</span>
+                                      <span>•</span>
+                                      <span>{pdf.views} izlenme</span>
+                                      {pdf.featured && (
+                                        <>
+                                          <span>•</span>
+                                          <span className="text-yellow-600 font-bold uppercase tracking-wider text-[10px]">
+                                            Öne Çıkan
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
 
-                          {/* LIST ROW TOOL ACTIONS */}
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => startEditing(pdf)}
-                              className="p-2 bg-white border border-ash hover:border-stone rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
-                              title="Düzenle"
-                            >
-                              <Edit3 size={14} />
-                            </button>
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => startEditing(pdf)}
+                                    className="p-2 bg-white border border-ash hover:border-stone rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
+                                    title="Düzenle"
+                                  >
+                                    <Edit3 size={14} />
+                                  </button>
 
-                            <button
-                              onClick={() => handleDeletePdf(pdf.id)}
-                              className="p-2 bg-white border border-ash hover:border-red-400 hover:text-red-500 rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
-                              title="Sil"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
+                                  <button
+                                    onClick={() => handleDeletePdf(pdf.id)}
+                                    className="p-2 bg-white border border-ash hover:border-red-400 hover:text-red-500 rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
+                                    title="Sil"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </motion.div>
+                        ))
+                      ) : (
+                        <div className="text-center py-12 px-4 bg-linen rounded-2xl border-2 border-dashed border-ash">
+                          <span className="text-[28px] block mb-1">📁</span>
+                          <h4 className="font-serif text-md font-bold text-ink">Henüz PDF Yüklenmemiş</h4>
+                          <p className="text-[12px] text-graphite font-sans mt-0.5">
+                            Sol taraftaki form aracılığıyla ilk dökümanı hemen yükleyebilirsiniz.
+                          </p>
                         </div>
                       )}
-                    </motion.div>
-                  ))
+                    </AnimatePresence>
+                  </motion.div>
                 ) : (
+                  /* CATEGORY MANAGEMENT TAB PANEL */
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="text-center py-12 px-4 bg-linen rounded-2xl border-2 border-dashed border-ash"
+                    key="categories-tab"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.15 }}
+                    className="space-y-4"
                   >
-                    <span className="text-[28px] block mb-1">📁</span>
-                    <h4 className="font-serif text-md font-bold text-ink">Henüz PDF Yüklenmemiş</h4>
-                    <p className="text-[12px] text-graphite font-sans mt-0.5">
-                      Sol taraftaki form aracılığıyla ilk dökümanı hemen yükleyebilirsiniz.
-                    </p>
+                    <AnimatePresence mode="popLayout">
+                      {categories.map((cat) => (
+                        <motion.div
+                          key={cat.id}
+                          layout
+                          initial={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.9, height: 0, padding: 0, marginBottom: 0, border: 0, overflow: "hidden" }}
+                          transition={{ type: "spring", stiffness: 350, damping: 26 }}
+                          className="admin-item bg-[#f7f7f7] border border-ash/60 rounded-2xl p-4 flex flex-col gap-2 transition hover:border-stone"
+                        >
+                          {editingCatId === cat.id ? (
+                            /* CATEGORY EDIT FORM */
+                            <div className="w-full flex gap-2 items-center">
+                              <input
+                                type="text"
+                                value={editCatName}
+                                onChange={(e) => setEditCatName(e.target.value)}
+                                className="flex-1 bg-white border border-ash rounded-lg px-3 py-2 outline-none font-sans text-[13px]"
+                                required
+                              />
+                              <button
+                                onClick={() => handleUpdateCategory(cat.id)}
+                                className="bg-green-600 text-white p-2.5 rounded-full cursor-pointer hover:opacity-90 transition active:scale-90"
+                                title="Kategoriyi Kaydet"
+                              >
+                                <Check size={14} />
+                              </button>
+                              <button
+                                onClick={() => setEditingCatId(null)}
+                                className="bg-white text-ink border border-ash p-2.5 rounded-full cursor-pointer hover:bg-linen/80 transition active:scale-90"
+                                title="İptal Et"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ) : (
+                            /* CATEGORY DISPLAY ROW */
+                            <div className="flex justify-between items-center w-full">
+                              <div className="flex items-center gap-3">
+                                <div className="w-[42px] h-[42px] bg-white border border-ash rounded-xl flex items-center justify-center text-lg select-none">
+                                  📁
+                                </div>
+                                <div>
+                                  <h4 className="text-[14px] font-sans font-bold text-ink leading-tight">
+                                    {cat.name}
+                                  </h4>
+                                  <span className="text-[11px] font-sans text-graphite font-semibold mt-1 block">
+                                    {cat.slug} • {cat._count?.pdfs || 0} adet PDF dökümanı
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => {
+                                    setEditingCatId(cat.id);
+                                    setEditCatName(cat.name);
+                                  }}
+                                  className="p-2 bg-white border border-ash hover:border-stone rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
+                                  title="Kategoriyi Düzenle"
+                                >
+                                  <Edit3 size={14} />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteCategory(cat.id)}
+                                  className="p-2 bg-white border border-ash hover:border-red-400 hover:text-red-500 rounded-full text-ink hover:-translate-y-0.5 transition cursor-pointer"
+                                  title="Kategoriyi Sil"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </motion.div>
                 )}
               </AnimatePresence>

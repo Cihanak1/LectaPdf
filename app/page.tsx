@@ -141,24 +141,31 @@ export default function HomePage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
             id="arsiv"
-            className="dashboard dashboard-canvas-overlay relative bg-white rounded-[30px] p-6 shadow-scrapbook overflow-hidden"
+            className="dashboard dashboard-canvas-overlay relative bg-[#fffdfb]/60 backdrop-blur-xl rounded-[32px] p-8 border border-white/50 shadow-[0_25px_60px_-15px_rgba(3,3,2,0.05),0_10px_20px_-5px_rgba(3,3,2,0.02)] overflow-hidden transition-all duration-300 hover:shadow-[0_30px_70px_-10px_rgba(3,3,2,0.08)]"
           >
             {/* Washi tape details */}
             <div className="absolute top-2 left-6 w-20 h-6.5 bg-[#fde99b]/40 rotate-[-4deg] z-30 opacity-70 select-none border-b border-dashed border-ink/5" style={{ clipPath: "polygon(0% 0%, 5% 100%, 95% 100%, 100% 0%)" }} />
 
             <div className="dashboard-top flex justify-between items-center mb-6 relative z-20">
               <div className="w-full">
-                <div className="flex justify-between items-center">
-                  <strong className="text-ink font-sans text-[16px] flex items-center gap-2 font-bold uppercase tracking-wider">
-                    <BookOpen size={18} className="text-[#ff4500]" />
-                    PDF KÜTÜPHANESİ
-                  </strong>
+                <div className="flex justify-between items-center gap-4 flex-wrap">
+                  <div className="flex items-center gap-3.5">
+                    {/* Sophisticated Gold Watermarked Open Book Icon */}
+                    <div className="relative p-2 rounded-xl bg-[#d4af37]/10 border border-[#d4af37]/20 flex items-center justify-center shadow-sm select-none">
+                      <BookOpen size={22} className="text-[#d4af37] stroke-[2.2] filter drop-shadow-[0_1px_2px_rgba(212,175,55,0.3)]" />
+                      <div className="absolute inset-0 rounded-xl bg-gradient-to-tr from-transparent via-[#d4af37]/5 to-transparent pointer-events-none animate-pulse" />
+                    </div>
+                    
+                    <h2 className="text-[#1c1c1a] font-serif text-[23px] font-bold tracking-tight">
+                      PDF KÜTÜPHANESİ
+                    </h2>
+                  </div>
 
                   {/* Dynamic sorting dropdown */}
                   <select
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
-                    className="bg-[#f7f7f7] text-[13px] font-sans font-semibold border border-ash rounded-full px-3 py-1.5 outline-none cursor-pointer text-ink hover:bg-white active:scale-95 transition"
+                    className="bg-[#f7f7f7] text-[13px] font-sans font-semibold border border-ash rounded-full px-3.5 py-2 outline-none cursor-pointer text-ink hover:bg-white active:scale-95 transition"
                   >
                     <option value="recent">En Yeniler</option>
                     <option value="popular">En Çok Okunanlar</option>
@@ -167,7 +174,7 @@ export default function HomePage() {
                   </select>
                 </div>
 
-                <SearchBar value={search} onChange={setSearch} placeholder="Kütüphanede ara..." />
+                <SearchBar value={search} onChange={setSearch} placeholder="Aramak istediğiniz PDF..." />
               </div>
             </div>
 
