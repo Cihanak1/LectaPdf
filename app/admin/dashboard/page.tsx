@@ -753,7 +753,9 @@ export default function AdminDashboard() {
                                   </div>
                                   <div>
                                     <h4 className="text-[14px] font-sans font-bold text-ink leading-tight line-clamp-1">
-                                      {pdf.title}
+                                      {pdf.title.toLowerCase() === pdf.category.name.toLowerCase() && pdf.description
+                                        ? pdf.description
+                                        : pdf.title}
                                     </h4>
                                     <div className="flex gap-2.5 text-[11px] font-sans text-graphite mt-1 font-semibold">
                                       <span className="text-[#ff4500]">{pdf.category.name}</span>
