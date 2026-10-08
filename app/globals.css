@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --canvas: #fff3e7;
-  --ink: #030302;
+  --canvas: #f8f6f2;
+  --ink: #1f2328;
   --white: #ffffff;
   --linen: #f7f7f7;
   --cloud: #efefef;
@@ -105,4 +105,31 @@ body {
 
 .nav-link-effect:hover::after {
   width: 100%;
+}
+
+/* BUTTONS */
+button,
+a[role="button"] {
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.1s, opacity 0.2s;
+}
+
+button:not(:disabled):hover {
+  box-shadow: var(--hover-shadow);
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--periwinkle);
+  outline-offset: 2px;
 }
